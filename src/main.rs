@@ -108,3 +108,31 @@ fn main() {
         })
     );
 }
+
+#[cfg(test)]
+mod tests {
+    use super::{Command, Storage};
+
+    #[test]
+    fn key_value_commands_preserve_data_and_report_deletion() {
+        let mut store = Storage::new();
+        assert_eq!(store.execute(Command::Get { key: "missing".into() }), "NULL");
+        assert_eq!(store.execute(Command::Set { key: "k".into(), value: "v".into() }), "OK");
+        assert_eq!(store.execute(Command::Get { key: "k".into() }), "v");
+        assert_eq!(store.execute(Command::Del { key: "k".into() }), "OK");
+        assert_eq!(store.execute(Command::Del { key: "k".into() }), "NULL");
+    }
+
+    #[test]
+    fn queues_are_isolated_and_watch_is_non_destructive() {
+        let mut store = Storage::new();
+        assert_eq!(store.execute(Command::Watch { queue: "missing".into() }), "EMPTY");
+        store.execute(Command::Enqueue { queue: "a".into(), payload: "first".into() });
+        store.execute(Command::Enqueue { queue: "b".into(), payload: "other".into() });
+        store.execute(Command::Enqueue { queue: "a".into(), payload: "second".into() });
+        let a = || Command::Watch { queue: "a".into() };
+        assert_eq!(store.execute(a()), "first\\nsecond");
+        assert_eq!(store.execute(a()), "first\\nsecond");
+        assert_eq!(store.execute(Command::Watch { queue: "b".into() }), "other");
+    }
+}
