@@ -131,8 +131,8 @@ mod tests {
         store.execute(Command::Enqueue { queue: "b".into(), payload: "other".into() });
         store.execute(Command::Enqueue { queue: "a".into(), payload: "second".into() });
         let a = || Command::Watch { queue: "a".into() };
-        assert_eq!(store.execute(a()), "first\\nsecond");
-        assert_eq!(store.execute(a()), "first\\nsecond");
+        assert_eq!(store.execute(a()), "first\nsecond");
+        assert_eq!(store.execute(a()), "first\nsecond");
         assert_eq!(store.execute(Command::Watch { queue: "b".into() }), "other");
     }
 }
